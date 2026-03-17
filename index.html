@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần 3: Ngữ nghĩa & Đại từ</title>
+    <style>
+        :root {
+            --bg-color: #e5f6e9; --card-bg: #ffffff; --primary: #13a62e;
+            --text-main: #1f1f1f; --text-muted: #444746; --border-color: #e3e3e3;
+            --correct-bg: #e6f4ea; --correct-text: #137333;
+            --wrong-bg: #fce8e6; --wrong-text: #c5221f; --option-bg: #f0f4f9;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 0; display: flex; justify-content: center; min-height: 100vh; }
+        .canvas-container { width: 100%; max-width: 900px; background: var(--card-bg); min-height: 100vh; padding: 30px 40px; box-shadow: 0 0 20px rgba(0,0,0,0.05); box-sizing: border-box; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); margin-bottom: 30px; }
+        .progress-container { flex-grow: 1; display: flex; align-items: center; gap: 10px; margin-right: 20px; flex-wrap: wrap; }
+        .progress-bar-wrapper { flex-grow: 1; display: flex; gap: 2px; }
+        .progress-segment { height: 6px; flex-grow: 1; background-color: #e0e0e0; border-radius: 3px; transition: background-color 0.3s; }
+        .progress-segment.active { background-color: var(--primary); }
+        .score-board { display: flex; gap: 10px; }
+        .score-badge { padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .score-wrong { background: var(--wrong-bg); color: var(--wrong-text); }
+        .score-correct { background: var(--correct-bg); color: var(--correct-text); }
+        .question-header { font-size: 18px; font-weight: 500; margin-bottom: 25px; line-height: 1.6; }
+        .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        .option-btn { background: var(--option-bg); border: 2px solid transparent; padding: 16px 20px; border-radius: 12px; font-size: 16px; text-align: left; cursor: pointer; transition: 0.2s; display: flex; color: var(--text-main); align-items: center; }
+        .option-btn:hover:not(:disabled) { background: #e1e5ea; transform: translateY(-1px); }
+        .option-btn.correct { background: var(--correct-bg); border-color: #34a853; color: var(--correct-text); }
+        .option-btn.wrong { background: var(--wrong-bg); border-color: #ea4335; color: var(--wrong-text); }
+        .option-letter { font-weight: 700; margin-right: 15px; width: 24px; color: var(--primary); }
+        .hint-toggle { background: #f1f3f4; border: none; color: #5f6368; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 8px 16px; border-radius: 20px; font-weight: 500; transition: 0.2s; }
+        .hint-toggle:hover { background: #e8eaed; }
+        .hint-content { display: none; margin-top: 15px; padding: 15px; background: #fff8e1; border-left: 4px solid #fbbc04; border-radius: 4px; font-size: 15px; color: #555; }
+        .rationale-box { display: none; margin-top: 20px; padding: 18px; border-radius: 8px; font-size: 15px; line-height: 1.6; animation: fadeIn 0.4s ease; }
+        .rationale-box.show { display: block; }
+        .footer { display: flex; justify-content: flex-end; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color); }
+        .btn-next { background: var(--primary); color: white; border: none; padding: 12px 28px; border-radius: 25px; font-size: 15px; font-weight: 600; cursor: pointer; display: none; transition: 0.2s; box-shadow: 0 2px 6px rgba(19, 166, 46, 0.3); }
+        .btn-next:hover { background: #0e8524; transform: translateY(-1px); }
+        .btn-next.show { display: block; }
+        .end-screen { text-align: center; display: none; padding: 60px 20px; }
+        
+        /* Popup Dictionary */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .dict-popup { position: fixed; bottom: 30px; right: 30px; background: white; border-left: 5px solid var(--primary); padding: 18px 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-radius: 12px; z-index: 1000; min-width: 280px; max-width: 350px; animation: slideUp 0.3s ease; font-family: sans-serif; }
+        .dict-word { font-size: 18px; color: var(--primary); background-color: #e5f6e9; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-block; margin-bottom: 12px; }
+        .dict-meaning { font-size: 15px; color: #333; line-height: 1.5; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+        .dict-cambridge-link { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--primary); text-decoration: none; font-weight: 600; transition: 0.2s; }
+        .dict-cambridge-link:hover { color: #0e8524; text-decoration: underline; }
+        .dict-close { border: none; background: none; cursor: pointer; font-size: 20px; color: #999; transition: 0.2s; }
+        .dict-close:hover { color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="canvas-container">
+    <div style="text-align:center; margin-bottom:30px;">
+        <h2 style="color:var(--primary); margin-bottom: 10px;">PHẦN 3: BIẾN ĐỔI NGỮ NGHĨA VÀ ĐẠI TỪ</h2>
+        <p style="font-size:15px; color:#5f6368; background: #f8f9fa; display: inline-block; padding: 8px 16px; border-radius: 20px;"><i>💡 Mẹo: Bôi đen (hoặc click đúp) vào chữ tiếng Anh để nghe phát âm & tra từ.</i></p>
+    </div>
+    
+    <div class="header">
+        <div class="progress-container">
+            <div class="progress-bar-wrapper" id="progress-bar"></div>
+            <div class="progress-text" style="font-size: 14px; font-weight: 600; color: var(--primary);"><span id="current-q">1</span> / <span id="total-q">0</span></div>
+        </div>
+        <div class="score-board">
+            <div class="score-badge score-wrong">✖ <span id="s-wrong">0</span></div>
+            <div class="score-badge score-correct">✔ <span id="s-correct">0</span></div>
+        </div>
+    </div>
+
+    <div id="q-area">
+        <div class="question-header" id="q-text"></div>
+        <div class="options-list" id="opts"></div>
+        <div>
+            <button class="hint-toggle" onclick="document.getElementById('hint').style.display = document.getElementById('hint').style.display === 'block' ? 'none' : 'block'">💡 Hiện gợi ý</button>
+            <div class="hint-content" id="hint"></div>
+        </div>
+        <div class="rationale-box" id="rat"></div>
+    </div>
+
+    <div class="footer">
+        <button class="btn-next" id="btn-next" onclick="next()">Tiếp theo ➔</button>
+    </div>
+
+    <div class="end-screen" id="end">
+        <h1 style="color:var(--primary); font-size: 32px; margin-bottom: 20px;">🎉 Hoàn thành xuất sắc!</h1>
+        <p style="font-size: 18px; color: #555;">Bạn đã hoàn thành trọn bộ 16 câu hỏi Phần 3.</p>
+        <div style="display: flex; justify-content: center; gap: 30px; margin: 30px 0;">
+            <div style="background: var(--correct-bg); color: var(--correct-text); padding: 20px; border-radius: 12px; font-size: 20px; font-weight: bold; min-width: 120px;">Đúng<br><span id="f-correct" style="font-size: 36px;">0</span></div>
+            <div style="background: var(--wrong-bg); color: var(--wrong-text); padding: 20px; border-radius: 12px; font-size: 20px; font-weight: bold; min-width: 120px;">Sai<br><span id="f-wrong" style="font-size: 36px;">0</span></div>
+        </div>
+        <button class="btn-next show" style="margin:20px auto; padding: 15px 30px; font-size: 16px;" onclick="location.reload()">Làm lại từ đầu ↺</button>
+    </div>
+</div>
+
+<script>
+    const quiz = [
+        // Rephrasing Ideas
+        { q: "1. Rephrasing Ideas (Diễn đạt khác):\n'Children should learn to manage money early.' → 'It is important for children to ___ at a young age.'", opts: ["acquire financial skills", "spend less cash", "earn a living", "buy cheap things"], ans: 0, hint: "Tìm một cụm từ mang nghĩa 'đạt được kỹ năng tài chính'.", rat: "'Acquire financial skills' (đạt được kỹ năng tài chính) tương đương hoàn toàn với 'manage money'." },
+        { q: "2. Rephrasing Ideas (Diễn đạt khác):\n'Many people do not get enough sleep.' → 'A large number of individuals suffer from ___.'", opts: ["sleeping too much", "sleep deprivation", "late nights", "bad dreams"], ans: 1, hint: "Danh từ học thuật chỉ tình trạng 'sự thiếu ngủ' là gì?", rat: "'Sleep deprivation' (sự thiếu ngủ) là một danh từ học thuật xuất sắc thay thế cho 'do not get enough sleep'." },
+        { q: "3. Rephrasing Ideas (Diễn đạt khác):\n'He decided to stop eating junk food.' → 'He made a choice to ___ fast food from his diet.'", opts: ["increase", "ignore", "eliminate", "purchase"], ans: 2, hint: "Cần một động từ có nghĩa là 'loại bỏ hoàn toàn'.", rat: "'Eliminate... from' (loại bỏ hoàn toàn khỏi...) là cách paraphrase rất hay cho 'stop eating'." },
+        { q: "4. Rephrasing Ideas (Diễn đạt khác):\n'The internet has changed how we communicate.' → 'The way people interact has been ___ by the internet.'", opts: ["destroyed", "maintained", "forgotten", "revolutionized"], ans: 3, hint: "Tìm một từ mang nghĩa 'được cách mạng hóa / thay đổi tận gốc'.", rat: "'Revolutionize' (cách mạng hóa) là từ học thuật thay thế cho 'change', diễn tả sự thay đổi lớn lao." },
+        
+        // Definition Style
+        { q: "5. Paraphrase bằng Định nghĩa (Definition Style):\n'Teenagers often feel stressed.' → '___ frequently experience pressure.'", opts: ["Young people between childhood and adulthood", "People who work in offices", "Children under the age of ten", "Elderly citizens"], ans: 0, hint: "Teenagers là những người ở giai đoạn giữa tuổi thơ và trưởng thành.", rat: "Đây là cụm từ dùng để định nghĩa chính xác nhóm đối tượng 'Teenagers' (Thanh thiếu niên)." },
+        { q: "6. Paraphrase bằng Định nghĩa (Definition Style):\n'Agriculture is vital for the economy.' → '___, including the cultivation of soil and growing of crops, is essential for the economy.'", opts: ["The industrial sector", "The practice of farming", "The construction process", "The education system"], ans: 1, hint: "Hoạt động nào liên quan đến việc trồng trọt và làm đất?", rat: "'The practice of farming' kết hợp với mệnh đề sau chính là định nghĩa chuẩn xác của 'Agriculture'." },
+        { q: "7. Paraphrase bằng Định nghĩa (Definition Style):\n'He is an expert in astronomy.' → 'He is a specialist in the scientific study of ___.'", opts: ["the human mind and behavior", "ancient buildings and ruins", "the stars, planets, and the universe", "rocks, soil, and the earth"], ans: 2, hint: "Astronomy (Thiên văn học) nghiên cứu về cái gì trên bầu trời?", rat: "Astronomy (thiên văn học) chính là ngành khoa học nghiên cứu về các vì sao, hành tinh và vũ trụ." },
+        { q: "8. Paraphrase bằng Định nghĩa (Definition Style):\n'We need to protect the ecosystem.' → 'It is crucial to preserve the ___, where plants, animals, and other organisms interact.'", opts: ["urban area", "shopping mall", "political system", "biological community"], ans: 3, hint: "Hệ sinh thái (ecosystem) là một 'cộng đồng' liên quan đến sinh học.", rat: "'Biological community' (cộng đồng sinh học) tương đương và giải thích cho 'ecosystem'." },
+        
+        // Numerical and Time
+        { q: "9. Paraphrase Số liệu, Tỷ lệ và Thời gian:\n'About 25% of the students passed the test.' → 'Roughly ___ of the students passed the test.'", opts: ["a quarter", "a half", "a third", "three quarters"], ans: 0, hint: "25% tương đương với phân số một phần mấy?", rat: "25% tương đương với 1/4 (a quarter). Rất hay dùng trong Writing Task 1." },
+        { q: "10. Paraphrase Số liệu, Tỷ lệ và Thời gian:\n'The festival is held every year.' → 'This is an ___ event.'", opts: ["monthly", "annual", "daily", "weekly"], ans: 1, hint: "Tính từ nào có nghĩa là 'diễn ra mỗi năm một lần'?", rat: "'Annual' là tính từ có nghĩa là 'hàng năm', thay thế cho 'every year'." },
+        { q: "11. Paraphrase Số liệu, Tỷ lệ và Thời gian:\n'They plan to finish the project in 10 years.' → 'The project is scheduled for completion in a ___.'", opts: ["century", "millennium", "decade", "fortnight"], ans: 2, hint: "Một chu kỳ 10 năm gọi là gì trong tiếng Anh?", rat: "'A decade' (một thập kỷ) tương đương với 10 năm." },
+        { q: "12. Paraphrase Số liệu, Tỷ lệ và Thời gian:\n'I will be on vacation for 14 days.' → 'I will be on leave for a ___.'", opts: ["weekend", "semester", "quarter", "fortnight"], ans: 3, hint: "Từ vựng Anh-Anh ám chỉ 2 tuần lễ.", rat: "'A fortnight' là từ vựng rất phổ biến trong tiếng Anh-Anh mang nghĩa là 14 ngày (2 tuần)." },
+        
+        // Cohesion
+        { q: "13. Sử dụng Đại từ thay thế / Từ chỉ định (Cohesion):\n'The government has decided to ban all diesel vehicles in the city center.' → '___ is expected to reduce pollution.'", opts: ["This strict policy", "Those vehicles", "He", "Which"], ans: 0, hint: "Cần một cụm danh từ chỉ định (This/That + Danh từ) tóm tắt lại hành động cấm xe.", rat: "'This strict policy' (Chính sách nghiêm ngặt này) tóm gọn hành động 'ban all diesel vehicles'." },
+        { q: "14. Sử dụng Đại từ thay thế / Từ chỉ định (Cohesion):\n'He donated $10,000 to the local orphanage.' → '___ greatly helped the children.'", opts: ["These problems", "Such a generous act", "They", "This building"], ans: 1, hint: "Dùng cấu trúc 'Such a/an + adj + noun' để tóm tắt hành động quyên góp.", rat: "'Such a generous act' (Một hành động hào phóng như vậy) tóm gọn hoàn hảo việc quyên góp tiền." },
+        { q: "15. Sử dụng Đại từ thay thế / Từ chỉ định (Cohesion):\n'Deforestation and overfishing are causing severe environmental damage.' → '___ must be addressed immediately.'", opts: ["This effective solution", "That beneficial action", "These alarming issues", "It"], ans: 2, hint: "Nạn phá rừng và đánh bắt quá mức là 2 vấn đề tiêu cực.", rat: "'These alarming issues' (Những vấn đề đáng báo động này) thay thế cho 2 vấn đề tiêu cực." },
+        { q: "16. Sử dụng Đại từ thay thế / Từ chỉ định (Cohesion):\n'The company introduced a 4-day work week.' → 'Employees responded positively to ___.'", opts: ["those punishments", "such a tragedy", "them", "this new arrangement"], ans: 3, hint: "Làm việc 4 ngày/tuần là một sự thay đổi, một 'sự sắp xếp mới'.", rat: "'This new arrangement' (Sự sắp xếp/chế độ mới này) tóm gọn việc công ty đổi sang làm 4 ngày/tuần." }
+    ];
+
+    let curr = 0, correct = 0, wrong = 0;
+    const D = { 
+        tQ: document.getElementById('total-q'), cQ: document.getElementById('current-q'), 
+        bar: document.getElementById('progress-bar'), sC: document.getElementById('s-correct'), 
+        sW: document.getElementById('s-wrong'), txt: document.getElementById('q-text'), 
+        opts: document.getElementById('opts'), hint: document.getElementById('hint'), 
+        rat: document.getElementById('rat'), next: document.getElementById('btn-next'), 
+        area: document.getElementById('q-area'), end: document.getElementById('end') 
+    };
+
+    function init() {
+        D.tQ.innerText = quiz.length;
+        quiz.forEach((_, i) => D.bar.innerHTML += `<div class="progress-segment" id="seg-${i}"></div>`);
+        load(0);
+    }
+
+    function load(idx) {
+        let d = quiz[idx]; D.cQ.innerText = idx + 1;
+        quiz.forEach((_, i) => document.getElementById('seg-'+i).classList.toggle('active', i <= idx));
+        D.txt.innerText = d.q; D.hint.innerText = d.hint; D.hint.style.display = 'none'; 
+        D.rat.classList.remove('show'); D.next.classList.remove('show'); D.opts.innerHTML = '';
+        
+        ['A','B','C','D'].forEach((l, i) => {
+            let b = document.createElement('button'); b.className = 'option-btn';
+            b.innerHTML = `<span class="option-letter">${l}.</span><span style="flex-grow:1">${d.opts[i]}</span>`;
+            b.onclick = () => select(i, d.ans, b, d.rat); 
+            D.opts.appendChild(b);
+        });
+    }
+
+    function select(s, a, b, r) {
+        document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+        if(s === a) { 
+            b.classList.add('correct'); correct++; D.sC.innerText = correct; 
+            D.rat.style.cssText = 'background:var(--correct-bg); color:var(--correct-text); border:1px solid #cce8d6;'; 
+        } else { 
+            b.classList.add('wrong'); document.querySelectorAll('.option-btn')[a].classList.add('correct'); 
+            wrong++; D.sW.innerText = wrong; 
+            D.rat.style.cssText = 'background:var(--wrong-bg); color:var(--wrong-text); border:1px solid #fad2cf;'; 
+        }
+        D.rat.innerHTML = `<strong>💡 Giải thích chi tiết:</strong><br><br>${r}`; 
+        D.rat.classList.add('show'); D.next.classList.add('show');
+    }
+
+    function next() { 
+        curr++; 
+        if (curr < quiz.length) {
+            load(curr);
+        } else {
+            D.area.style.display='none'; D.next.style.display='none'; D.end.style.display='block'; 
+            document.getElementById('f-correct').innerText=correct; 
+            document.getElementById('f-wrong').innerText=wrong;
+        }
+    }
+    init();
+
+    // Hệ thống tra từ điển Cambridge + Phát âm
+    document.addEventListener('mouseup', function(e) {
+        if(e.target.closest('.dict-popup')) return;
+        
+        let text = window.getSelection().toString().trim().toLowerCase();
+        if(text && text.match(/^[a-z\-]+$/i)) {
+            let old = document.getElementById('dict-popup'); if(old) old.remove();
+            
+            // 1. Phát âm chuẩn
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-GB'; window.speechSynthesis.speak(utterance);
+
+            // 2. Gọi API Dịch
+            fetch(`https://api.mymemory.translated.net/get?q=${text}&langpair=en|vi`)
+            .then(res => res.json()).then(data => {
+                let p = document.createElement('div'); p.id = 'dict-popup'; p.className = 'dict-popup';
+                p.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items: flex-start;">
+                        <span class="dict-word">🔊 ${text}</span>
+                        <button class="dict-close" onclick="this.parentElement.parentElement.remove()">×</button>
+                    </div>
+                    <div class="dict-meaning"><b>Định nghĩa:</b> ${data.responseData.translatedText}</div>
+                    <a href="https://dictionary.cambridge.org/dictionary/english-vietnamese/${text}" target="_blank" class="dict-cambridge-link">📖 Mở chi tiết trên Cambridge ➔</a>
+                `;
+                document.body.appendChild(p);
+            }).catch(e => console.log("Lỗi tra từ:", e));
+        }
+    });
+</script>
+</body>
+</html>
